@@ -1,0 +1,13 @@
+flask
+flask-cors
+sentence-transformers
+faiss-cpu
+transformers
+accelerate
+openai
+pypdf
+requests
+gunicorn
+pytest
+celery
+redis

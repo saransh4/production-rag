@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    image: rag-app:latest
+    environment:
+      - PORT=8000
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OLLAMA_HOST=http://ollama:11434
+      - GENERATOR_BACKENDS=${GENERATOR_BACKENDS:-ollama,openai,hf}
+      - CELERY_BROKER=redis://redis:6379/0
+    ports:
+      - '8000:8000'
+    depends_on:
+      - redis
+      - ollama
+    volumes:
+      - ./:/app
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+
+  ollama:
+    image: ollama/ollama:latest
+    # note: verify the official image name / tag for ollama in your environment
+    ports:
+      - '11434:11434'
+    restart: unless-stopped
+
+  worker:
+    build: .
+    image: rag-worker:latest
+    command: celery -A tasks.celery worker --loglevel=info
+    environment:
+      - CELERY_BROKER=redis://redis:6379/0
+      - OLLAMA_HOST=http://ollama:11434
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    depends_on:
+      - redis
+      - app
+      - ollama
+    volumes:
+      - ./:/app
